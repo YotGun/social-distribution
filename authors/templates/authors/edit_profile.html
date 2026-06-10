@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile{% endblock %}
+
+{% block content %}
+<style>
+  .edit-container {
+    max-width: 560px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+  }
+
+  .edit-heading {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 1.5rem;
+  }
+
+  .edit-form {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.75rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.25rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.35rem;
+  }
+
+  .form-group input[type="text"],
+  .form-group input[type="url"],
+  .form-group textarea {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: #111827;
+    background: #f9fafb;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-sizing: border-box;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: #4361ee;
+    box-shadow: 0 0 0 3px rgba(67,97,238,0.12);
+    background: #fff;
+  }
+
+  .form-group textarea {
+    min-height: 100px;
+    resize: vertical;
+  }
+
+  .form-group .helptext {
+    display: block;
+    font-size: 0.78rem;
+    color: #9ca3af;
+    margin-top: 0.25rem;
+  }
+
+  .form-group .errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+    color: #dc2626;
+  }
+
+  .form-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 1.5rem;
+    background: #4361ee;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn-save:hover { background: #3a0ca3; }
+
+  .btn-cancel {
+    color: #6b7280;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.15s;
+  }
+  .btn-cancel:hover { color: #111827; }
+</style>
+
+<div class="edit-container">
+  <h1 class="edit-heading">Edit Profile</h1>
+
+  <form class="edit-form" method="post">
+    {% csrf_token %}
+
+    {% for field in form %}
+    <div class="form-group">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {% if field.name == "description" %}
+        <textarea id="{{ field.id_for_label }}" name="{{ field.html_name }}" placeholder="Tell people about yourself...">{{ field.value|default:"" }}</textarea>
+      {% elif field.name == "profile_image" or field.name == "github" %}
+        <input type="url" id="{{ field.id_for_label }}" name="{{ field.html_name }}" value="{{ field.value|default:"" }}" placeholder="{% if field.name == 'profile_image' %}https://example.com/avatar.jpg{% else %}https://github.com/username{% endif %}">
+      {% else %}
+        <input type="text" id="{{ field.id_for_label }}" name="{{ field.html_name }}" value="{{ field.value|default:"" }}">
+      {% endif %}
+      {% if field.help_text %}
+        <span class="helptext">{{ field.help_text }}</span>
+      {% endif %}
+      {% if field.errors %}
+        <ul class="errorlist">
+          {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn-save">Save Changes</button>
+      <a class="btn-cancel" href="{% url 'authors:profile' author.uuid %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

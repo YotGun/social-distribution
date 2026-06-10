@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}{{ author.display_name }} – Profile{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Profile header ─────────────────────────────────────────────────── */
+  .profile-header {
+    background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+    color: #fff;
+    padding: 3rem 1.5rem 0;
+    text-align: center;
+    position: relative;
+  }
+
+  .profile-avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid rgba(255,255,255,0.45);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+
+  .profile-avatar-placeholder {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 700;
+    border: 4px solid rgba(255,255,255,0.45);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+
+  .profile-name {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.25rem;
+  }
+
+  .profile-desc {
+    opacity: 0.9;
+    max-width: 520px;
+    margin: 0 auto;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .profile-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #fff;
+    text-decoration: none;
+    opacity: 0.8;
+    font-size: 0.88rem;
+    margin-top: 0.5rem;
+    transition: opacity 0.15s;
+  }
+  .profile-github:hover { opacity: 1; text-decoration: underline; }
+
+  .profile-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .btn-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1.2rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    font-family: inherit;
+  }
+  .btn-profile:active { transform: scale(0.97); }
+
+  .btn-edit {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+  .btn-edit:hover { background: rgba(255,255,255,0.3); }
+
+  .btn-following {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  .btn-friend {
+    background: rgba(72,199,142,0.25);
+    color: #fff;
+    border: 1px solid rgba(72,199,142,0.5);
+  }
+
+  /* ── Stats bar ──────────────────────────────────────────────────────── */
+  .profile-stats {
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    padding: 1rem 0;
+    margin-top: 1.25rem;
+    border-top: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .stat {
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: block;
+  }
+  .stat-label {
+    font-size: 0.78rem;
+    opacity: 0.75;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Body ────────────────────────────────────────────────────────────── */
+  .profile-body {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+  }
+
+  .section-heading {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 2rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-heading::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+  }
+
+  .hint {
+    color: #6b7280;
+    font-size: 0.84rem;
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Entry card (profile variant) ───────────────────────────────────── */
+  .p-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.65rem;
+    transition: box-shadow 0.15s, transform 0.15s;
+  }
+  .p-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+    transform: translateY(-1px);
+  }
+
+  .p-card__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.3rem;
+  }
+  .p-card__title a {
+    color: #111827;
+    text-decoration: none;
+  }
+  .p-card__title a:hover { color: #4361ee; }
+
+  .p-card__preview {
+    font-size: 0.9rem;
+    color: #374151;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow: hidden;
+    max-height: 4.5em;
+  }
+
+  .p-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: #9ca3af;
+  }
+
+  .vis-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #e5e7eb;
+  }
+
+  /* ── GitHub section ─────────────────────────────────────────────────── */
+  .gh-card {
+    border-left: 3px solid #238636;
+  }
+  .gh-card .p-card__title { color: #238636; font-size: 0.92rem; }
+
+  .btn-github-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #238636;
+    color: #fff;
+    border: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn-github-refresh:hover { background: #2ea043; }
+
+  #refresh-status {
+    display: inline-block;
+    margin-left: 0.5rem;
+    font-size: 0.82rem;
+    color: #6b7280;
+  }
+
+  /* ── Create link ────────────────────────────────────────────────────── */
+  .btn-create {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #4361ee;
+    color: #fff;
+    padding: 0.4rem 0.9rem;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: background 0.15s;
+    margin-bottom: 0.75rem;
+  }
+  .btn-create:hover { background: #3a0ca3; }
+
+  .empty-msg {
+    color: #9ca3af;
+    font-style: italic;
+    font-size: 0.9rem;
+    padding: 1rem 0;
+  }
+</style>
+
+<!-- ═══════════ Profile header ═══════════ -->
+<div class="profile-header">
+  {% if author.profile_image %}
+    <img class="profile-avatar" src="{{ author.profile_image }}" alt="{{ author.display_name }}">
+  {% else %}
+    <span class="profile-avatar-placeholder">{{ author.display_name|first|upper }}</span>
+  {% endif %}
+
+  <h1 class="profile-name">{{ author.display_name }}</h1>
+
+  {% if author.description %}
+    <p class="profile-desc">{{ author.description }}</p>
+  {% endif %}
+
+  {% if author.github %}
+    <div>
+      <a class="profile-github" href="{{ author.github }}" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        {{ author.github }}
+      </a>
+    </div>
+  {% endif %}
+
+  <div class="profile-actions">
+    {% if is_owner %}
+      <a class="btn-profile btn-edit" href="{% url 'authors:edit_profile' author.uuid %}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Edit profile
+      </a>
+    {% elif is_friend %}
+      <span class="btn-profile btn-friend">Friends</span>
+    {% elif viewer_follows %}
+      <span class="btn-profile btn-following">Following</span>
+    {% endif %}
+  </div>
+
+  <div class="profile-stats">
+    <div class="stat">
+      <span class="stat-value">{{ entries_count }}</span>
+      <span class="stat-label">Entries</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ followers_count }}</span>
+      <span class="stat-label">Followers</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ following_count }}</span>
+      <span class="stat-label">Following</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ Body ═══════════ -->
+<div class="profile-body">
+
+  {% if author.github %}
+  <!-- GitHub Activity -->
+  <h2 class="section-heading">
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="#238636"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub Activity
+  </h2>
+
+  {% if is_owner %}
+    <button class="btn-github-refresh" id="refresh-github-btn" onclick="refreshGitHub()">
+      Refresh
+    </button>
+    <span id="refresh-status"></span>
+  {% endif %}
+
+  <div id="github-entries" style="margin-top: 0.5rem;">
+    {% if github_entries %}
+      {% for ge in github_entries %}
+      <div class="p-card gh-card">
+        <h3 class="p-card__title">{{ ge.title }}</h3>
+        <div class="p-card__preview">{{ ge.content }}</div>
+        <div class="p-card__meta">{{ ge.published|date:"M d, Y H:i" }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-msg">No GitHub activity yet.{% if is_owner %} Click Refresh to sync events.{% endif %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Entries -->
+  <h2 class="section-heading">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4361ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    Entries
+  </h2>
+
+  {% if is_owner %}
+    <p class="hint">Showing all of your entries (public, friends-only, and unlisted).</p>
+    <a class="btn-create" href="{% url 'entries:entry-create' author.uuid %}">+ New entry</a>
+  {% elif is_friend %}
+    <p class="hint">You are friends — showing public and friends-only entries.</p>
+  {% else %}
+    <p class="hint">Showing public entries.</p>
+  {% endif %}
+
+  {% if entries %}
+    {% for entry in entries %}
+    <div class="p-card">
+      <h3 class="p-card__title">
+        <a href="{% url 'entries:entry-detail' author.uuid entry.uuid %}">
+          {{ entry.title|default:"(untitled)" }}
+        </a>
+      </h3>
+      <div class="p-card__preview">{{ entry.content|truncatechars:200 }}</div>
+      <div class="p-card__meta">
+        <span class="vis-badge">{{ entry.visibility }}</span>
+        <span>{{ entry.published|date:"M d, Y H:i" }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="empty-msg">No entries are visible.</p>
+  {% endif %}
+</div>
+
+{% if author.github %}
+<script>
+  function refreshGitHub() {
+    var btn = document.getElementById('refresh-github-btn');
+    var status = document.getElementById('refresh-status');
+    btn.disabled = true;
+    btn.textContent = 'Syncing\u2026';
+    status.textContent = '';
+
+    fetch('{% url "authors:github_activity_api" author.uuid %}')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        btn.disabled = false;
+        btn.textContent = 'Refresh';
+        if (d.events && d.events.length > 0) {
+          status.textContent = 'Synced ' + d.events.length + ' event(s). Reloading\u2026';
+          setTimeout(function () { location.reload(); }, 600);
+        } else {
+          status.textContent = 'No new events.';
+        }
+      })
+      .catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = 'Refresh';
+        status.textContent = 'Error: ' + e.message;
+      });
+  }
+</script>
+{% endif %}
+{% endblock %}

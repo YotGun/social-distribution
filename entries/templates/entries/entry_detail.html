@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ entry.title|default:"Entry" }}{% endblock %}
+
+{% block content %}
+
+{% include "entries/entry.html" %}
+
+  <h3>Comments</h3>
+  {% if comments %}
+    <ul style="list-style: none; padding-left: 0;">
+      {% for c in comments %}
+        <li class="comment-block">
+          <div class="comment-author">{{ c.author.display_name }}</div>
+          <div class="comment-date">{{ c.published }}</div>
+          <div class="comment-text">{{ c.comment }}</div>
+          <div class="comment-likes">
+            {% if user.is_active %}
+              {% if c.current_user_has_liked %}{% url 'entries:comment-unlike' author.uuid entry.uuid c.uuid as comment_like_action %}{% else %}{% url 'entries:comment-like' author.uuid entry.uuid c.uuid as comment_like_action %}{% endif %}
+              <form action="{{ comment_like_action }}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="like-btn{% if c.current_user_has_liked %} is-liked{% endif %}" title="{% if c.current_user_has_liked %}Unlike{% else %}Like{% endif %}">
+                  {% include "icons/heart.svg" %}
+                  {{ c.like_count }}
+                </button>
+              </form>
+            {% else %}
+              <span class="like-btn" style="cursor:default;">
+                {% include "icons/heart.svg" %}
+                {{ c.like_count }}
+              </span>
+            {% endif %}
+            {% if current_author and c.author_id == current_author.pk %}
+              <form action="{% url 'entries:comment-delete' author.uuid entry.uuid c.uuid %}" method="post" style="display:inline; margin-left:8px;">
+                {% csrf_token %}
+                <button type="submit">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No comments yet.</p>
+  {% endif %}
+
+  <h4>Add a comment</h4>
+  {% if not user.is_active and not user.is_staff %}
+    <p>No authors available to comment as. Create an author in the admin, or log in with an account linked to an author.</p>
+  {% else %}
+  <form action="{% url 'entries:entry-comment-create' author.uuid entry.uuid %}" method="post">
+    {% csrf_token %}
+    <p>
+      <label for="comment_text">Comment:</label><br>
+      <textarea name="comment" id="comment_text" rows="3" required></textarea>
+    </p>
+    <button type="submit">Post comment</button>
+  </form>
+  {% endif %}
+
+<!-- Clickable images assisted by chatgpt on 14 March 2026 21:40 with prompt: "Can images be clickable so that it pops up in an elevated layer" -->
+
+  <div id="image-lightbox" class="image-lightbox" aria-hidden="true">
+    <span class="image-lightbox-close" title="Close">&times;</span>
+    <img src="" alt="" />
+  </div>
+  <script>
+    (function() {
+      var lb = document.getElementById('image-lightbox');
+      var lbImg = lb && lb.querySelector('img');
+      var close = lb && lb.querySelector('.image-lightbox-close');
+      function openLightbox(src) {
+        if (!lb || !lbImg) return;
+        lbImg.src = src;
+        lb.classList.add('is-open');
+        lb.setAttribute('aria-hidden', 'false');
+      }
+      function closeLightbox() {
+        if (!lb) return;
+        lb.classList.remove('is-open');
+        lb.setAttribute('aria-hidden', 'true');
+      }
+      if (lb) {
+        lb.addEventListener('click', function(e) {
+          if (e.target === lb || e.target === close) closeLightbox();
+        });
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') closeLightbox();
+        });
+      }
+      document.querySelectorAll('.entry-image img, .entry-images img, .entry-markdown img').forEach(function(img) {
+        img.addEventListener('click', function(e) {
+          e.preventDefault();
+          openLightbox(img.src);
+        });
+      });
+    })();
+  </script>
+{% endblock %}

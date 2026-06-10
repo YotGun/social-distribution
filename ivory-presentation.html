@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Ivory — SocialDistribution Presentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ivory: #FDFBF5;
+    --ivory-deep: #F5F0E0;
+    --charcoal: #1C1A16;
+    --charcoal-mid: #3A3830;
+    --gold: #B8963E;
+    --gold-light: #D4AE5A;
+    --gold-pale: #F0E4C4;
+    --rust: #8B3A1F;
+    --rust-pale: #F5E8E2;
+    --teal: #1A6B5A;
+    --teal-pale: #E0F0EB;
+    --slate: #6B6860;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+  }
+
+  html, body {
+    height: 100%; font-family: var(--font-body);
+    background: var(--charcoal); color: var(--charcoal);
+    overflow: hidden;
+  }
+
+  .deck { width: 100vw; height: 100vh; position: relative; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.45s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: all; }
+  .slide.out { opacity: 0; }
+
+  .slide-inner {
+    flex: 1; overflow: hidden;
+    background: var(--ivory);
+    margin: 12px; border-radius: 18px;
+    position: relative; display: flex; flex-direction: column;
+    padding: 56px 72px 48px;
+  }
+
+  /* ── NAV ── */
+  .nav {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 20px;
+    z-index: 100; background: rgba(28,26,22,0.88);
+    backdrop-filter: blur(12px);
+    padding: 10px 24px; border-radius: 100px;
+  }
+  .nav button {
+    background: none; border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; font-family: var(--font-body); font-size: 13px;
+    padding: 6px 18px; border-radius: 100px; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .nav button:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.5); }
+  .nav .dots { display: flex; gap: 8px; }
+  .nav .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,0.3); cursor: pointer; transition: all 0.2s;
+  }
+  .nav .dot.active { background: #fff; width: 20px; border-radius: 3px; }
+  .slide-num { color: rgba(255,255,255,0.4); font-size: 12px; min-width: 42px; text-align: center; }
+
+  /* ── KEYFRAMES ── */
+  @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform:none; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes scaleIn { from { opacity:0; transform: scale(0.95); } to { opacity:1; transform:none; } }
+  @keyframes barGrow { from { width: 0; } to { width: var(--bar-w); } }
+  .a1 { animation: fadeUp 0.5s 0.05s both ease-out; }
+  .a2 { animation: fadeUp 0.5s 0.15s both ease-out; }
+  .a3 { animation: fadeUp 0.5s 0.25s both ease-out; }
+  .a4 { animation: fadeUp 0.5s 0.35s both ease-out; }
+  .a5 { animation: fadeUp 0.5s 0.45s both ease-out; }
+  .a6 { animation: fadeUp 0.5s 0.55s both ease-out; }
+  .a7 { animation: fadeUp 0.5s 0.65s both ease-out; }
+  .a8 { animation: fadeUp 0.5s 0.75s both ease-out; }
+
+  /* ── TYPOGRAPHY ── */
+  .eyebrow {
+    font-family: var(--font-body); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 16px;
+  }
+  .display {
+    font-family: var(--font-display); font-size: clamp(40px, 5.5vw, 72px);
+    line-height: 1.05; color: var(--charcoal); font-weight: 400;
+  }
+  .display em { color: var(--gold); font-style: italic; }
+  .subtitle {
+    font-size: 17px; color: var(--slate); line-height: 1.6;
+    margin-top: 20px; max-width: 600px; font-weight: 300;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(28px, 3.5vw, 46px);
+    line-height: 1.1; color: var(--charcoal);
+  }
+  .section-title em { color: var(--gold); font-style: italic; }
+  .body-text { font-size: 15px; color: var(--charcoal-mid); line-height: 1.65; }
+
+  /* ── ACCENT LINES ── */
+  .gold-line {
+    width: 48px; height: 3px; background: var(--gold);
+    border-radius: 2px; margin-bottom: 28px;
+  }
+
+  /* ── SLIDE 1: TITLE ── */
+  #s1 .slide-inner { justify-content: center; }
+  #s1 .tagline-block { margin-top: 32px; }
+  #s1 .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gold-pale); border: 1px solid var(--gold-light);
+    color: var(--rust); font-size: 12px; font-weight: 500;
+    padding: 6px 14px; border-radius: 100px; letter-spacing: 0.04em;
+  }
+  #s1 .team-row {
+    margin-top: 48px; display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  #s1 .member {
+    background: var(--ivory-deep); border-radius: 100px;
+    padding: 8px 18px; font-size: 13px; color: var(--charcoal-mid);
+  }
+  #s1 .deco {
+    position: absolute; right: -20px; top: -20px;
+    width: 380px; height: 380px; border-radius: 50%;
+    background: radial-gradient(circle, var(--gold-pale) 0%, transparent 70%);
+    pointer-events: none; opacity: 0.6;
+  }
+
+  /* ── SCENARIO SLIDE ── */
+  .scenario-steps { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+  .step {
+    display: flex; gap: 18px; align-items: flex-start;
+    background: var(--ivory-deep); border-radius: 12px; padding: 16px 20px;
+    border-left: 3px solid transparent;
+  }
+  .step.gold-border { border-left-color: var(--gold); }
+  .step.teal-border { border-left-color: var(--teal); }
+  .step.rust-border { border-left-color: var(--rust); }
+  .step-icon {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .step-icon.gold { background: var(--gold-pale); }
+  .step-icon.teal { background: var(--teal-pale); }
+  .step-icon.rust { background: var(--rust-pale); }
+  .step-body h4 { font-size: 14px; font-weight: 500; margin-bottom: 3px; color: var(--charcoal); }
+  .step-body p { font-size: 13px; color: var(--slate); line-height: 1.5; }
+
+  /* ── FEATURES GRID ── */
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px;
+  }
+  .feat {
+    background: var(--ivory-deep); border-radius: 14px; padding: 22px 20px;
+    border: 1px solid transparent; transition: border-color 0.2s;
+  }
+  .feat:hover { border-color: var(--gold-light); }
+  .feat-icon { font-size: 24px; margin-bottom: 10px; }
+  .feat h3 { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  .feat p { font-size: 12.5px; color: var(--slate); line-height: 1.5; }
+  .feat .tag {
+    display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 100px;
+  }
+  .tag-gold { background: var(--gold-pale); color: var(--rust); }
+  .tag-teal { background: var(--teal-pale); color: var(--teal); }
+  .tag-rust { background: var(--rust-pale); color: var(--rust); }
+
+  /* ── UI SHOWCASE ── */
+  .ui-screen {
+    flex: 1; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.08);
+    display: flex; flex-direction: column;
+    background: #fff; margin-top: 24px;
+  }
+  .ui-topbar {
+    background: var(--charcoal); padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .ui-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .ui-dot.r { background: #FF5F57; }
+  .ui-dot.y { background: #FFBD2E; }
+  .ui-dot.g { background: #28CA41; }
+  .ui-url {
+    flex: 1; background: rgba(255,255,255,0.08); border-radius: 6px;
+    padding: 5px 14px; font-size: 12px; color: rgba(255,255,255,0.5);
+  }
+  .ui-nav-bar {
+    background: var(--charcoal); border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 0 24px; display: flex; gap: 24px;
+  }
+  .ui-nav-item {
+    padding: 12px 0; font-size: 13px; color: rgba(255,255,255,0.5);
+    border-bottom: 2px solid transparent; cursor: default;
+  }
+  .ui-nav-item.active-nav { color: var(--gold-light); border-bottom-color: var(--gold-light); }
+  .ui-content { flex: 1; padding: 20px 24px; overflow: hidden; }
+  .ui-post {
+    background: var(--ivory); border: 1px solid var(--ivory-deep);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .ui-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--gold-pale); display: flex; align-items: center;
+    justify-content: center; font-size: 12px; font-weight: 500; color: var(--rust);
+    flex-shrink: 0;
+  }
+  .ui-post-head .author { font-size: 13px; font-weight: 500; }
+  .ui-post-head .node-badge {
+    font-size: 10px; background: var(--teal-pale); color: var(--teal);
+    padding: 2px 8px; border-radius: 100px; font-weight: 500;
+  }
+  .ui-post-head .time { font-size: 11px; color: var(--slate); margin-left: auto; }
+  .ui-post p { font-size: 13px; color: var(--charcoal-mid); line-height: 1.55; }
+  .ui-post-footer { display: flex; gap: 16px; margin-top: 10px; }
+  .ui-action { font-size: 12px; color: var(--slate); display: flex; align-items: center; gap: 5px; }
+  .ui-action svg { width: 14px; height: 14px; }
+  .ui-action.liked { color: var(--rust); }
+  .visibility-pill {
+    font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600;
+    padding: 2px 8px; border-radius: 100px; margin-left: auto;
+  }
+  .vis-public { background: var(--teal-pale); color: var(--teal); }
+  .vis-friends { background: var(--gold-pale); color: var(--rust); }
+  .vis-unlisted { background: #EEE; color: #666; }
+
+  /* ── FEDERATION SLIDE ── */
+  .fed-diagram {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    position: relative; margin-top: 20px;
+  }
+  .node-card {
+    background: var(--ivory-deep); border: 1.5px solid var(--gold-light);
+    border-radius: 16px; padding: 18px 24px; text-align: center;
+    min-width: 130px;
+  }
+  .node-card h4 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .node-card p { font-size: 11px; color: var(--slate); }
+  .node-card.our {
+    border-color: var(--gold); background: var(--gold-pale);
+    box-shadow: 0 0 0 4px rgba(184,150,62,0.12);
+  }
+  .connector-wrap {
+    display: flex; align-items: center; gap: 0;
+  }
+  .conn-line {
+    flex: 1; height: 2px; background: var(--gold-light);
+    position: relative;
+  }
+  .conn-label {
+    position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; color: var(--gold); white-space: nowrap;
+    background: var(--ivory); padding: 2px 6px; border-radius: 4px;
+    font-weight: 500; letter-spacing: 0.04em;
+  }
+  .nodes-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .fed-checklist { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fed-check {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--ivory-deep); border-radius: 10px; padding: 12px 14px;
+  }
+  .check-icon {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .check-icon.yes { background: var(--teal-pale); color: var(--teal); }
+  .check-icon.no { background: var(--rust-pale); color: var(--rust); }
+  .fed-check h5 { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .fed-check p { font-size: 12px; color: var(--slate); line-height: 1.4; }
+
+  /* ── API SLIDE ── */
+  .api-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 24px; }
+  .api-card {
+    background: var(--ivory-deep); border-radius: 12px; padding: 18px 20px;
+  }
+  .api-card h4 { font-size: 13px; font-weight: 500; color: var(--charcoal); margin-bottom: 8px; }
+  .endpoint {
+    font-family: 'Courier New', monospace; font-size: 11px;
+    background: var(--charcoal); color: var(--gold-light);
+    padding: 5px 10px; border-radius: 6px; margin-bottom: 5px;
+    display: block; word-break: break-all;
+  }
+  .method {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.06em; padding: 2px 7px; border-radius: 4px; margin-right: 6px;
+  }
+  .get { background: var(--teal-pale); color: var(--teal); }
+  .post { background: var(--gold-pale); color: var(--rust); }
+  .put { background: #E8F0FF; color: #2A4FA0; }
+  .delete { background: var(--rust-pale); color: var(--rust); }
+
+  /* ── CLOSING SLIDE ── */
+  #s8 .slide-inner { justify-content: center; align-items: center; text-align: center; }
+  #s8 .big-cta {
+    font-family: var(--font-display); font-size: clamp(36px, 5vw, 64px);
+    line-height: 1.1; color: var(--charcoal);
+  }
+  #s8 .big-cta em { color: var(--gold); font-style: italic; }
+  #s8 .url-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--charcoal); color: var(--gold-light);
+    font-family: 'Courier New', monospace; font-size: 14px;
+    padding: 10px 24px; border-radius: 100px; margin-top: 28px;
+  }
+  #s8 .thanks-row { display: flex; gap: 10px; margin-top: 40px; flex-wrap: wrap; justify-content: center; }
+  #s8 .thanks-tag {
+    background: var(--ivory-deep); border-radius: 100px; padding: 8px 20px;
+    font-size: 13px; color: var(--charcoal-mid); border: 1px solid var(--gold-pale);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress {
+    position: fixed; top: 12px; left: 12px; right: 12px; height: 2px;
+    background: rgba(255,255,255,0.06); border-radius: 1px; z-index: 200;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--gold); border-radius: 1px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── NOTES PANEL ── */
+  .notes {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: rgba(28,26,22,0.92); color: rgba(255,255,255,0.7);
+    font-size: 12px; line-height: 1.6; max-width: 640px; width: 90%;
+    padding: 14px 20px; border-radius: 12px; z-index: 50;
+    display: none;
+  }
+  .notes.visible { display: block; }
+  .notes strong { color: var(--gold-light); }
+
+  /* ── TIMER ── */
+  .timer {
+    position: fixed; top: 24px; right: 24px; z-index: 200;
+    background: rgba(28,26,22,0.88); color: rgba(255,255,255,0.6);
+    font-size: 13px; padding: 6px 14px; border-radius: 100px;
+    font-family: 'Courier New', monospace; letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  .timer.warning { color: #F0A020; }
+  .timer.danger { color: #E05050; }
+
+  /* ── SPEAKER MODE ── */
+  .speaker-hint {
+    position: fixed; bottom: 80px; right: 20px;
+    font-size: 10px; color: rgba(255,255,255,0.2);
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+<div class="timer" id="timer" title="Click to start/stop timer">5:00</div>
+
+<div class="deck" id="deck">
+
+  <!-- ── SLIDE 1: TITLE ── -->
+  <div class="slide active" id="s1">
+    <div class="slide-inner">
+      <div class="deco"></div>
+      <div class="eyebrow a1">CMPUT 404 · Team Ivory · W26</div>
+      <h1 class="display a2">
+        <em>SocialDistribution</em><br>
+        A federated social<br>network, built from scratch.
+      </h1>
+      <p class="subtitle a3">
+        Distributed posts, follows, likes, comments — across multiple independent nodes using a RESTful ActivityPub-inspired API.
+      </p>
+      <div class="tagline-block a4">
+        <span class="badge">🔗 Django · PostgreSQL · Vanilla JS · Heroku</span>
+      </div>
+      <div class="team-row a5">
+        <span class="member">Member 1</span>
+        <span class="member">Member 2</span>
+        <span class="member">Member 3</span>
+        <span class="member">Member 4</span>
+        <span class="member">Member 5</span>
+        <span class="member">Member 6</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 2: SCENARIO / USER STORY ── -->
+  <div class="slide" id="s2">
+    <div class="slide-inner">
+      <div class="eyebrow a1">The Story</div>
+      <h2 class="section-title a2">A day in the life of<br><em>an Ivory user</em></h2>
+      <div class="scenario-steps">
+        <div class="step gold-border a3">
+          <div class="step-icon gold">👤</div>
+          <div class="step-body">
+            <h4>Alex registers on our node</h4>
+            <p>Signs up at <strong>ivory.herokuapp.com</strong>. Admin approves. Alex gets a persistent profile URL — an identity that never breaks.</p>
+          </div>
+        </div>
+        <div class="step teal-border a4">
+          <div class="step-icon teal">🔍</div>
+          <div class="step-body">
+            <h4>Discovers Sam on a remote node</h4>
+            <p>Alex browses the public stream, sees Sam's post from <em>another team's node</em>, and sends a follow request — cross-node, via the Inbox API.</p>
+          </div>
+        </div>
+        <div class="step rust-border a5">
+          <div class="step-icon rust">✍️</div>
+          <div class="step-body">
+            <h4>Creates a public post with an embedded image</h4>
+            <p>Alex writes in CommonMark, attaches an unlisted image entry, and posts. Our node pushes it to all followers' inboxes — local <em>and remote</em>.</p>
+          </div>
+        </div>
+        <div class="step gold-border a6">
+          <div class="step-icon gold">❤️</div>
+          <div class="step-body">
+            <h4>Sam likes and comments from their node</h4>
+            <p>Like and comment objects are POSTed to Alex's inbox. Alex sees them in real-time in the stream without leaving Ivory.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 3: THE UI ── -->
+  <div class="slide" id="s3">
+    <div class="slide-inner" style="padding-right: 56px;">
+      <div class="eyebrow a1">Our Interface</div>
+      <h2 class="section-title a2">Clean, fast, <em>works cross-node</em></h2>
+      <div class="ui-screen a3" style="margin-top: 18px;">
+        <div class="ui-topbar">
+          <div class="ui-dot r"></div><div class="ui-dot y"></div><div class="ui-dot g"></div>
+          <div class="ui-url">ivory.herokuapp.com/stream</div>
+        </div>
+        <div class="ui-nav-bar">
+          <div class="ui-nav-item active-nav">Stream</div>
+          <div class="ui-nav-item">Profile</div>
+          <div class="ui-nav-item">Following</div>
+          <div class="ui-nav-item">New Post</div>
+          <div class="ui-nav-item">Notifications</div>
+        </div>
+        <div class="ui-content">
+          <div class="ui-post">
+            <div class="ui-post-head">
+              <div class="avatar">AK</div>
+              <div>
+                <div class="author">Alex Kim</div>
+              </div>
+              <span class="node-badge">ivory node</span>
+              <div class="time">2 min ago</div>
+            </div>
+            <p>Just pushed our federation fix 🎉 Cross-node likes are working with two other teams. Turns out percent-encoding the FQID was the missing piece.</p>
+            <div class="ui-post-footer">
+              <span class="ui-action liked">♥ 12</span>
+              <span class="ui-action">💬 4 comments</span>
+              <span class="visibility-pill vis-public">Public</span>
+            </div>
+          </div>
+          <div class="ui-post">
+            <div class="ui-post-head">
+              <div class="avatar" style="background:#E0F0EB;color:#1A6B5A;">SL</div>
+              <div><div class="author">Sam Li</div></div>
+              <span class="node-badge" style="background:#f5e8e2;color:#8B3A1F;">remote node</span>
+              <div class="time">18 min ago</div>
+            </div>
+            <p>Friends-only: Can't believe the spec has friends-only AND unlisted visibility levels. Our inbox routing finally handles all four cases correctly.</p>
+            <div class="ui-post-footer">
+              <span class="ui-action">♥ 5</span>
+              <span class="ui-action">💬 1 comment</span>
+              <span class="visibility-pill vis-friends">Friends</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 4: FEATURES ── -->
+  <div class="slide" id="s4">
+    <div class="slide-inner">
+      <div class="eyebrow a1">What We Built</div>
+      <h2 class="section-title a2">All user stories. <em>All working.</em></h2>
+      <div class="features-grid">
+        <div class="feat a3">
+          <div class="feat-icon">🔐</div>
+          <h3>Identity & Profiles</h3>
+          <p>Persistent FQID-based author URLs. Edit profile: name, bio, picture, GitHub. Public profile page shows recent posts.</p>
+          <span class="tag tag-gold">Part 1</span>
+        </div>
+        <div class="feat a4">
+          <div class="feat-icon">✍️</div>
+          <h3>Rich Posts</h3>
+          <p>Plain text, CommonMark, and base64 image entries. Public, Unlisted, Friends-Only, and Deleted visibility — all enforced at every layer.</p>
+          <span class="tag tag-gold">Part 1–2</span>
+        </div>
+        <div class="feat a5">
+          <div class="feat-icon">📨</div>
+          <h3>Inbox & Stream</h3>
+          <p>ActivityPub-style push inbox. Stream shows public entries + all entries from followed authors, sorted newest-first.</p>
+          <span class="tag tag-teal">Core</span>
+        </div>
+        <div class="feat a6">
+          <div class="feat-icon">🤝</div>
+          <h3>Follows & Friends</h3>
+          <p>Follow requests require approval. Mutual follows create friendship. Unfollowing removes friends-only access instantly.</p>
+          <span class="tag tag-gold">Part 2</span>
+        </div>
+        <div class="feat a7">
+          <div class="feat-icon">❤️</div>
+          <h3>Likes & Comments</h3>
+          <p>Like entries and comments. All interactions forwarded to the original author's inbox. Comment likes fully tracked.</p>
+          <span class="tag tag-teal">Core</span>
+        </div>
+        <div class="feat a8">
+          <div class="feat-icon">🐙</div>
+          <h3>GitHub Integration</h3>
+          <p>GitHub activity auto-imported as public posts via the GitHub Events API. Stays fresh with each login.</p>
+          <span class="tag tag-rust">Bonus</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 5: FEDERATION ── -->
+  <div class="slide" id="s5">
+    <div class="slide-inner">
+      <div class="eyebrow a1">Federation</div>
+      <h2 class="section-title a2">Node-to-node<br><em>in production</em></h2>
+      <div style="margin-top: 20px; flex: 1; display: flex; flex-direction: column;">
+        <div class="nodes-row a3">
+          <div class="node-card">
+            <h4>Team Crimson</h4>
+            <p>node-crimson.heroku.app</p>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+            <span style="font-size: 10px; color: var(--gold); font-weight: 600; letter-spacing: 0.06em;">INBOX API</span>
+            <div style="font-size: 22px;">⟷</div>
+          </div>
+          <div class="node-card our">
+            <h4>Team Ivory ✦</h4>
+            <p>ivory.heroku.app</p>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+            <span style="font-size: 10px; color: var(--gold); font-weight: 600; letter-spacing: 0.06em;">INBOX API</span>
+            <div style="font-size: 22px;">⟷</div>
+          </div>
+          <div class="node-card">
+            <h4>Team Cobalt</h4>
+            <p>node-cobalt.heroku.app</p>
+          </div>
+        </div>
+        <div class="fed-checklist a4" style="margin-top: 24px;">
+          <div class="fed-check">
+            <div class="check-icon yes">✓</div>
+            <div>
+              <h5>Cross-node follow requests</h5>
+              <p>Actor's node POSTs follow object to object's inbox. Accept/reject flows through properly.</p>
+            </div>
+          </div>
+          <div class="fed-check">
+            <div class="check-icon yes">✓</div>
+            <div>
+              <h5>Remote post in stream</h5>
+              <p>Public entries pushed to our users' inboxes appear in their stream with remote node badge.</p>
+            </div>
+          </div>
+          <div class="fed-check">
+            <div class="check-icon yes">✓</div>
+            <div>
+              <h5>Cross-node likes & comments</h5>
+              <p>Like/comment POSTed to the entry author's inbox on their home node. Counts reflect across nodes.</p>
+            </div>
+          </div>
+          <div class="fed-check">
+            <div class="check-icon yes">✓</div>
+            <div>
+              <h5>HTTP Basic Auth node-to-node</h5>
+              <p>Admin sets URL + credentials per connected node. Disabled nodes stop receiving pushes immediately.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 6: API DEEP-DIVE ── -->
+  <div class="slide" id="s6">
+    <div class="slide-inner">
+      <div class="eyebrow a1">The API</div>
+      <h2 class="section-title a2">Fully spec-compliant.<br><em>Fully tested.</em></h2>
+      <div class="api-grid">
+        <div class="api-card a3">
+          <h4>Authors</h4>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/</code>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/{serial}/</code>
+          <code class="endpoint"><span class="method put">PUT</span>/api/authors/{serial}/</code>
+        </div>
+        <div class="api-card a4">
+          <h4>Entries</h4>
+          <code class="endpoint"><span class="method post">POST</span>/api/authors/{serial}/entries/</code>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/{serial}/entries/{serial}</code>
+          <code class="endpoint"><span class="method put">PUT</span> / <span class="method delete">DEL</span> same URL</code>
+        </div>
+        <div class="api-card a5">
+          <h4>Inbox (Node-to-Node)</h4>
+          <code class="endpoint"><span class="method post">POST</span>/api/authors/{serial}/inbox</code>
+          <p style="font-size: 12px; color: var(--slate); margin-top: 6px;">Accepts entry, follow, like, comment objects. Routes each type correctly.</p>
+        </div>
+        <div class="api-card a6">
+          <h4>Likes, Comments, Following</h4>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/{serial}/liked</code>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/{serial}/commented</code>
+          <code class="endpoint"><span class="method get">GET</span>/api/authors/{serial}/followers</code>
+        </div>
+      </div>
+      <div style="margin-top: 18px; display: flex; gap: 16px;" class="a7">
+        <div style="background: var(--teal-pale); border-radius: 10px; padding: 12px 16px; flex: 1;">
+          <div style="font-size: 12px; font-weight: 500; color: var(--teal); margin-bottom: 4px;">📋 Full OpenAPI Spec</div>
+          <div style="font-size: 12px; color: var(--slate);">Every endpoint documented with request/response examples, field types, and pagination notes.</div>
+        </div>
+        <div style="background: var(--gold-pale); border-radius: 10px; padding: 12px 16px; flex: 1;">
+          <div style="font-size: 12px; font-weight: 500; color: var(--rust); margin-bottom: 4px;">🧪 Test Coverage</div>
+          <div style="font-size: 12px; color: var(--slate);">Every user story tested at API level. Django test client + node-to-node integration tests across local copies.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 7: LIVE DEMO CUES ── -->
+  <div class="slide" id="s7">
+    <div class="slide-inner">
+      <div class="eyebrow a1">Live Demo</div>
+      <h2 class="section-title a2">Let's walk through it <em>live</em></h2>
+      <div class="scenario-steps" style="margin-top: 20px;">
+        <div class="step gold-border a3">
+          <div class="step-icon gold">1</div>
+          <div class="step-body">
+            <h4>Log in → Stream</h4>
+            <p>Show the stream: local public posts + remote posts from followed authors across nodes. Point out the remote-node badge.</p>
+          </div>
+        </div>
+        <div class="step teal-border a4">
+          <div class="step-icon teal">2</div>
+          <div class="step-body">
+            <h4>Create a post with visibility controls</h4>
+            <p>New post → pick Friends-Only. Show it appears only in friends' streams. Edit it, show the update propagates.</p>
+          </div>
+        </div>
+        <div class="step rust-border a5">
+          <div class="step-icon rust">3</div>
+          <div class="step-body">
+            <h4>Follow a remote author</h4>
+            <p>Search author on connected node → follow → show follow request in their inbox → accept → their posts appear in our stream.</p>
+          </div>
+        </div>
+        <div class="step gold-border a6">
+          <div class="step-icon gold">4</div>
+          <div class="step-body">
+            <h4>Cross-node like & comment</h4>
+            <p>Like a remote post → confirm the like appears on the other team's node. Add a comment — show it in their entry's comment list.</p>
+          </div>
+        </div>
+        <div class="step teal-border a7">
+          <div class="step-icon teal">5</div>
+          <div class="step-body">
+            <h4>GitHub activity feed</h4>
+            <p>Show the profile page — recent GitHub commits auto-imported as public posts. Point out the GitHub badge.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 8: CLOSING ── -->
+  <div class="slide" id="s8">
+    <div class="slide-inner">
+      <div class="eyebrow a1">Team Ivory · CMPUT 404 · W26</div>
+      <h2 class="big-cta a2">Thank you.<br><em>Questions?</em></h2>
+      <div class="a3">
+        <div class="url-chip">🔗 ivory.herokuapp.com</div>
+      </div>
+      <div class="thanks-row a4">
+        <span class="thanks-tag">Django backend</span>
+        <span class="thanks-tag">Vanilla JS frontend</span>
+        <span class="thanks-tag">Heroku + PostgreSQL</span>
+        <span class="thanks-tag">Federation with 2+ teams</span>
+        <span class="thanks-tag">OpenAPI documented</span>
+        <span class="thanks-tag">Fully tested</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SPEAKER NOTES -->
+<div class="notes" id="notes"></div>
+<div class="speaker-hint">N = notes · T = timer · ← → arrows</div>
+
+<nav class="nav">
+  <button onclick="prev()">← Back</button>
+  <div class="dots" id="dots"></div>
+  <span class="slide-num" id="slide-num">1 / 8</span>
+  <button onclick="next()">Next →</button>
+</nav>
+
+<script>
+const TOTAL = 8;
+let current = 0;
+let timerRunning = false;
+let timerSeconds = 300;
+let timerInterval = null;
+let notesVisible = false;
+
+const speakerNotes = [
+  "<strong>Slide 1 — Title (0:00)</strong> Introduce yourselves quickly. One sentence each if possible. Set context: this is a distributed social network built in Django.",
+  "<strong>Slide 2 — Scenario (0:30)</strong> Walk through Alex and Sam's story — this sells the project. Keep it conversational, not just reading bullets. Emphasize cross-node interaction.",
+  "<strong>Slide 3 — UI (1:15)</strong> This is where you pivot to the live app. Use this slide as a reference point, then switch to the actual browser. Show the stream, the nav, the visibility badges.",
+  "<strong>Slide 4 — Features (2:00)</strong> Don't read every card — highlight the most impressive ones. GitHub integration is a great talking point. Mention all four visibility levels.",
+  "<strong>Slide 5 — Federation (2:45)</strong> This is the hardest part of the project and the most impressive. Name the other teams you connected with. Show the checklist — it signals completeness.",
+  "<strong>Slide 6 — API (3:20)</strong> Quick tour. Mention the OpenAPI spec and test coverage. If TA asks about a specific endpoint, reference this slide.",
+  "<strong>Slide 7 — Demo cues (3:45)</strong> Internal reference — switch back to browser. Walk steps 1→5 in order. Budget ~60 seconds here.",
+  "<strong>Slide 8 — Closing (4:45)</strong> Land at 4:50, leave 10 seconds for applause, then questions. Be ready for: 'How did you handle FQID collisions?' and 'What was the hardest part of federation?'"
+];
+
+function buildDots() {
+  const d = document.getElementById('dots');
+  d.innerHTML = '';
+  for (let i = 0; i < TOTAL; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === current ? ' active' : '');
+    dot.onclick = () => goTo(i);
+    d.appendChild(dot);
+  }
+}
+
+function updateProgress() {
+  const pct = ((current + 1) / TOTAL) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('slide-num').textContent = (current + 1) + ' / ' + TOTAL;
+}
+
+function goTo(idx) {
+  const slides = document.querySelectorAll('.slide');
+  slides[current].classList.remove('active');
+  current = Math.max(0, Math.min(TOTAL - 1, idx));
+  slides[current].classList.add('active');
+  buildDots();
+  updateProgress();
+  if (notesVisible) showNotes();
+}
+
+function next() { goTo(current + 1); }
+function prev() { goTo(current - 1); }
+
+function showNotes() {
+  const n = document.getElementById('notes');
+  n.innerHTML = speakerNotes[current];
+  n.classList.add('visible');
+}
+
+function hideNotes() {
+  document.getElementById('notes').classList.remove('visible');
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+  } else {
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) { clearInterval(timerInterval); timerRunning = false; }
+    }, 1000);
+    timerRunning = true;
+  }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer');
+  const m = Math.floor(Math.abs(timerSeconds) / 60);
+  const s = Math.abs(timerSeconds) % 60;
+  const sign = timerSeconds < 0 ? '-' : '';
+  el.textContent = sign + m + ':' + String(s).padStart(2, '0');
+  el.className = 'timer' + (timerSeconds <= 30 && timerSeconds > 0 ? ' warning' : '') + (timerSeconds <= 0 ? ' danger' : '');
+}
+
+document.getElementById('timer').onclick = toggleTimer;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key === 'n' || e.key === 'N') {
+    notesVisible = !notesVisible;
+    notesVisible ? showNotes() : hideNotes();
+  }
+  else if (e.key === 't' || e.key === 'T') { toggleTimer(); }
+  else if (e.key === 'r' || e.key === 'R') {
+    timerSeconds = 300; timerRunning = false;
+    clearInterval(timerInterval); updateTimerDisplay();
+  }
+});
+
+buildDots();
+updateProgress();
+</script>
+</body>
+</html>

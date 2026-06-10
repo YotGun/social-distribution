@@ -1,0 +1,617 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Follows{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Page layout ────────────────────────────────────────────────────── */
+  .follows-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 0.25rem;
+  }
+
+  .page-subtitle {
+    font-size: 0.9rem;
+    color: #6b7280;
+    margin: 0 0 1.5rem;
+  }
+
+  /* ── Tab navigation ─────────────────────────────────────────────────── */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    position: relative;
+    background: none;
+    border: none;
+    padding: 0.65rem 1.1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #6b7280;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .tab-btn:hover { color: #111827; }
+
+  .tab-btn.is-active {
+    color: #4361ee;
+  }
+  .tab-btn.is-active::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #4361ee;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-left: 0.35rem;
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+  .tab-btn.is-active .tab-badge {
+    background: #eef2ff;
+    color: #4361ee;
+  }
+  .tab-badge.badge-alert {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.is-active { display: block; }
+
+  /* ── User card ──────────────────────────────────────────────────────── */
+  .user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    transition: box-shadow 0.15s;
+  }
+  .user-card:hover {
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+
+  .user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #6b7280;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .user-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: #111827;
+    text-decoration: none;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  a.user-name:hover { color: #4361ee; }
+
+  .user-host {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .user-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Pills ──────────────────────────────────────────────────────────── */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .pill-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .pill-approved { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+  .pill-remote { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+  .pill-friend { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+  .pill-requesting { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+  /* ── Buttons ─────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary { background: #4361ee; color: #fff; }
+  .btn-primary:hover { background: #3a0ca3; }
+
+  .btn-outline { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+  .btn-outline:hover { background: #f9fafb; border-color: #9ca3af; }
+
+  .btn-approve { background: #059669; color: #fff; }
+  .btn-approve:hover { background: #047857; }
+
+  .btn-deny { background: #fff; color: #dc2626; border: 1px solid #fecaca; }
+  .btn-deny:hover { background: #fef2f2; }
+
+  .inline-form { display: inline; }
+
+  /* ── Remote follow box ──────────────────────────────────────────────── */
+  .remote-box {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .remote-box h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 0.35rem;
+  }
+
+  .remote-box p {
+    font-size: 0.84rem;
+    color: #6b7280;
+    margin: 0 0 0.75rem;
+  }
+
+  .remote-box code {
+    background: #f3f4f6;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+  }
+
+  .remote-input-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .remote-input-row input[type="url"] {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: #f9fafb;
+    min-width: 0;
+  }
+  .remote-input-row input:focus {
+    outline: none;
+    border-color: #4361ee;
+    box-shadow: 0 0 0 3px rgba(67,97,238,0.12);
+    background: #fff;
+  }
+
+  /* ── Empty state ────────────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: #9ca3af;
+  }
+  .empty-state p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+  }
+  .empty-icon {
+    font-size: 2rem;
+    opacity: 0.4;
+    margin-bottom: 0.25rem;
+  }
+
+  /* ── Not linked ─────────────────────────────────────────────────────── */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .not-linked {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 1.25rem;
+    color: #92400e;
+    font-size: 0.9rem;
+  }
+</style>
+
+<div class="follows-page">
+
+{% if not current_author %}
+  <div class="not-linked">
+    You are logged in, but not linked to an Author on this node. Ask an admin to create an Author and link it to your account.
+  </div>
+
+{% else %}
+  <h1 class="page-title">Follows</h1>
+  <p class="page-subtitle">Managing connections for <strong>{{ current_author.display_name }}</strong></p>
+
+  <!-- ═══ Tab bar ═══ -->
+  <div class="tab-bar" role="tablist">
+    <button class="tab-btn is-active" data-tab="discover" role="tab">
+      Discover
+      {% with total=local_authors|length %}
+        {% if total %}<span class="tab-badge">{{ total }}</span>{% endif %}
+      {% endwith %}
+    </button>
+    <button class="tab-btn" data-tab="following" role="tab">
+      Following
+      {% with total_f=following_pending|length|add:following_approved|length %}
+        {% if total_f %}<span class="tab-badge">{{ total_f }}</span>{% endif %}
+      {% endwith %}
+    </button>
+    <button class="tab-btn" data-tab="followers" role="tab">
+      Followers
+      {% if followers_approved %}<span class="tab-badge">{{ followers_approved|length }}</span>{% endif %}
+    </button>
+    <button class="tab-btn" data-tab="requests" role="tab">
+      Requests
+      {% if incoming_requests %}<span class="tab-badge badge-alert">{{ incoming_requests|length }}</span>{% endif %}
+    </button>
+    <button class="tab-btn" data-tab="friends" role="tab">
+      Friends
+      {% if friends %}<span class="tab-badge">{{ friends|length }}</span>{% endif %}
+    </button>
+  </div>
+
+  <!-- ═══ Discover tab ═══ -->
+  <div class="tab-panel is-active" id="tab-discover">
+    <!-- Remote follow box -->
+    <div class="remote-box">
+      <h3>Follow a remote author</h3>
+      <p>Paste their FQID, e.g. <code>https://remote-node/api/authors/...</code></p>
+      <form action="{% url 'follows:follow-remote' %}" method="post">
+        {% csrf_token %}
+        <div class="remote-input-row">
+          <input type="url" name="remote_author_fqid" placeholder="https://remote-node/api/authors/..." required>
+          <button type="submit" class="btn btn-primary">Follow</button>
+        </div>
+      </form>
+    </div>
+
+    {% if remote_authors_to_follow %}
+      <h3 style="font-size:0.95rem; font-weight:600; color:#111827; margin:1.25rem 0 0.5rem;">Remote Authors</h3>
+      <div class="user-list">
+        {% for a in remote_authors_to_follow %}
+        <div class="user-card">
+          <div class="user-avatar">{{ a.display_name|first|upper }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ a.display_name }}</span>
+            <span class="user-host">{{ a.host|default:"remote" }}</span>
+          </div>
+          <div class="user-actions">
+            <span class="status-pill pill-remote">remote</span>
+            <form class="inline-form" action="{% url 'follows:follow-remote' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="remote_author_fqid" value="{{ a.fqid }}">
+              <button type="submit" class="btn btn-primary">Follow</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if local_authors %}
+      <h3 style="font-size:0.95rem; font-weight:600; color:#111827; margin:1.25rem 0 0.5rem;">Local Authors</h3>
+      <div class="user-list">
+        {% for a in local_authors %}
+        <div class="user-card">
+          <div class="user-avatar">
+            {% if a.profile_image %}
+              <img src="{{ a.profile_image }}" alt="">
+            {% else %}
+              {{ a.display_name|first|upper }}
+            {% endif %}
+          </div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' a.uuid %}">{{ a.display_name }}</a>
+            <span class="user-host">local</span>
+          </div>
+          <div class="user-actions">
+            {% if a.follow_status == "PENDING" %}
+              <span class="status-pill pill-pending">pending</span>
+              <form class="inline-form" action="{% url 'follows:unfollow-author' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="followee_fqid" value="{{ a.fqid }}">
+                <button type="submit" class="btn btn-outline">Unfollow</button>
+              </form>
+            {% elif a.follow_status == "APPROVED" %}
+              <span class="status-pill pill-approved">following</span>
+              <form class="inline-form" action="{% url 'follows:unfollow-author' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="followee_fqid" value="{{ a.fqid }}">
+                <button type="submit" class="btn btn-outline">Unfollow</button>
+              </form>
+            {% else %}
+              <form class="inline-form" action="{% url 'follows:follow-local' a.uuid %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Follow</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if not local_authors and not remote_authors_to_follow %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <p>No authors to discover right now.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══ Following tab ═══ -->
+  <div class="tab-panel" id="tab-following">
+    {% if following_pending or following_approved %}
+      <div class="user-list">
+        {% for rel in following_pending %}
+        <div class="user-card">
+          <div class="user-avatar">{{ rel.followee.display_name|first|upper }}</div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' rel.followee.uuid %}">{{ rel.followee.display_name }}</a>
+            <span class="user-host">{{ rel.followee.host|default:"local" }}</span>
+          </div>
+          <div class="user-actions">
+            <span class="status-pill pill-pending">pending</span>
+            <form class="inline-form" action="{% url 'follows:unfollow-author' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="followee_fqid" value="{{ rel.followee.fqid }}">
+              <button type="submit" class="btn btn-outline">Unfollow</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        {% for rel in following_approved %}
+        <div class="user-card">
+          <div class="user-avatar">
+            {% if rel.followee.profile_image %}
+              <img src="{{ rel.followee.profile_image }}" alt="">
+            {% else %}
+              {{ rel.followee.display_name|first|upper }}
+            {% endif %}
+          </div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' rel.followee.uuid %}">{{ rel.followee.display_name }}</a>
+            <span class="user-host">{{ rel.followee.host|default:"local" }}</span>
+          </div>
+          <div class="user-actions">
+            <span class="status-pill pill-approved">approved</span>
+            <form class="inline-form" action="{% url 'follows:unfollow-author' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="followee_fqid" value="{{ rel.followee.fqid }}">
+              <button type="submit" class="btn btn-outline">Unfollow</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        </div>
+        <p>You're not following anyone yet. Head to Discover to find people.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══ Followers tab ═══ -->
+  <div class="tab-panel" id="tab-followers">
+    <h2 class="sr-only">Authors who follow you</h2>
+    {% if followers_approved %}
+      <div class="user-list">
+        {% for rel in followers_approved %}
+        <div class="user-card">
+          <div class="user-avatar">
+            {% if rel.follower.profile_image %}
+              <img src="{{ rel.follower.profile_image }}" alt="">
+            {% else %}
+              {{ rel.follower.display_name|first|upper }}
+            {% endif %}
+          </div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' rel.follower.uuid %}">{{ rel.follower.display_name }}</a>
+            <span class="user-host">{{ rel.follower.host|default:"local" }}</span>
+          </div>
+          <div class="user-actions">
+            <span class="status-pill pill-approved">follower</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <p>No followers yet.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══ Requests tab ═══ -->
+  <div class="tab-panel" id="tab-requests">
+    {% if incoming_requests %}
+      <div class="user-list">
+        {% for rel in incoming_requests %}
+        <div class="user-card">
+          <div class="user-avatar">
+            {% if rel.follower.profile_image %}
+              <img src="{{ rel.follower.profile_image }}" alt="">
+            {% else %}
+              {{ rel.follower.display_name|first|upper }}
+            {% endif %}
+          </div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' rel.follower.uuid %}">{{ rel.follower.display_name }}</a>
+            <span class="user-host">{{ rel.follower.host|default:"local" }}</span>
+          </div>
+          <div class="user-actions">
+            <form class="inline-form" action="{% url 'follows:follow-approve' rel.id %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-approve">Approve</button>
+            </form>
+            <form class="inline-form" action="{% url 'follows:follow-deny' rel.id %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-deny">Deny</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <p>No pending follow requests.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ═══ Friends tab ═══ -->
+  <div class="tab-panel" id="tab-friends">
+    {% if friends %}
+      <div class="user-list">
+        {% for a in friends %}
+        <div class="user-card">
+          <div class="user-avatar">
+            {% if a.profile_image %}
+              <img src="{{ a.profile_image }}" alt="">
+            {% else %}
+              {{ a.display_name|first|upper }}
+            {% endif %}
+          </div>
+          <div class="user-info">
+            <a class="user-name" href="{% url 'authors:profile' a.uuid %}">{{ a.display_name }}</a>
+            <span class="user-host">{{ a.host|default:"local" }}</span>
+          </div>
+          <div class="user-actions">
+            <span class="status-pill pill-friend">friend</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+        </div>
+        <p>No friends yet. Follow someone and have them follow you back!</p>
+      </div>
+    {% endif %}
+  </div>
+
+{% endif %}
+</div>
+
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.tab-panel');
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-tab');
+
+      tabs.forEach(function (t) { t.classList.remove('is-active'); });
+      panels.forEach(function (p) { p.classList.remove('is-active'); });
+
+      btn.classList.add('is-active');
+      var panel = document.getElementById('tab-' + target);
+      if (panel) panel.classList.add('is-active');
+    });
+  });
+})();
+</script>
+{% endblock %}
